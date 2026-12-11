@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>선물 N빵 - 생일 선물 자동 모금 & 정산</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" id="nav-home">🎁 선물 N빵</a>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="btn-open-friend-modal">+ 친구 생일 등록</button>
+        <button class="btn btn-primary" id="btn-open-pool-modal">+ 새 선물방 열기</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Dashboard View -->
+    <section id="view-dashboard" class="hidden">
+      <div id="birthday-alert-banner" class="alert-banner hidden"></div>
+
+      <div class="grid-layout">
+        <div class="col-main">
+          <div class="section-header">
+            <h2>진행 중인 선물 모금</h2>
+            <span class="badge" id="pool-count-badge">0개</span>
+          </div>
+          <div id="pools-list" class="card-stack"></div>
+        </div>
+
+        <aside class="col-side">
+          <div class="section-header">
+            <h2>친구 생일 캘린더</h2>
+            <span class="badge" id="friend-count-badge">0명</span>
+          </div>
+          <div id="friends-list" class="card-stack"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Pool Detail / Shareable View -->
+    <section id="view-pool" class="hidden">
+      <div class="pool-nav">
+        <button class="btn btn-ghost btn-sm" id="btn-back-dashboard">← 전체 목록으로</button>
+        <div class="pool-nav-actions">
+          <button class="btn btn-outline btn-sm" id="btn-copy-pool-link">🔗 초대 링크 복사</button>
+          <button class="btn btn-outline btn-sm" id="btn-toggle-pool-status">모금 마감하기</button>
+        </div>
+      </div>
+
+      <div class="spoiler-guard">
+        🤫 <strong>주의:</strong> 이 링크는 생일 당사자(<strong><span id="pool-recipient-guard"></span></strong>)에게 공유하지 마세요!
+      </div>
+
+      <div class="grid-layout">
+        <div class="col-main">
+          <!-- Hero Summary Card -->
+          <div class="card hero-card">
+            <div class="hero-top">
+              <span class="pill" id="pool-status-pill">모금 중</span>
+              <span class="dday-pill" id="pool-dday-pill">D-0</span>
+            </div>
+            <h1 id="pool-title">선물 제목</h1>
+            <p class="subtitle">
+              🎂 <strong><span id="pool-recipient"></span></strong>님의 생일 선물 · 총무: <span id="pool-organizer"></span> · 마감: <span id="pool-deadline"></span>
+            </p>
+
+            <div class="split-box">
+              <div class="split-item">
+                <span class="label">목표 금액</span>
+                <strong class="value" id="pool-target">0원</strong>
+              </div>
+              <div class="split-item">
+                <span class="label">현재 참여</span>
+                <strong class="value" id="pool-count">0명</strong>
+              </div>
+              <div class="split-item highlight">
+                <span class="label">현재 1인당 N빵</span>
+                <strong class="value primary" id="pool-per-person">0원</strong>
+              </div>
+            </div>
+
+            <div class="next-person-hint" id="next-person-hint"></div>
+
+            <div class="progress-wrap">
+              <div class="progress-labels">
+                <span>입금 현황: <strong id="pool-confirmed-total">0원</strong> 확인됨</span>
+                <span id="pool-progress-pct">0%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" id="pool-progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Join Card -->
+          <div class="card" id="join-card">
+            <h3>🙋‍♂️ 나도 같이 선물하기</h3>
+            <p class="muted">참여 인원이 늘어나면 1인당 부담 금액이 자동으로 내려갑니다.</p>
+            <form id="form-join-pool" class="inline-form">
+              <input type="text" id="join-name" placeholder="내 이름 (예: 홍길동)" required />
+              <input type="text" id="join-note" placeholder="한마디 (선택)" />
+              <button type="submit" class="btn btn-primary">참여하기</button>
+            </form>
+          </div>
+
+          <!-- Participants Card -->
+          <div class="card">
+            <div class="section-header">
+              <h3>참여자 및 입금 현황</h3>
+              <span class="badge warn" id="unpaid-badge">미입금 0명</span>
+            </div>
+            <div id="participants-list" class="participant-list"></div>
+          </div>
+        </div>
+
+        <aside class="col-side">
+          <!-- Payment Links Card -->
+          <div class="card">
+            <h3>💸 간편 송금하기</h3>
+            <p class="muted">송금 후 왼쪽 목록에서 <strong>[입금 완료]</strong> 버튼을 눌러주세요.</p>
+            <div class="pay-buttons" id="pay-buttons"></div>
+          </div>
+
+          <!-- Reminder Card -->
+          <div class="card">
+            <h3>📢 미납자 리마인드</h3>
+            <p class="muted">미입금 친구들을 태그해 단톡방에 바로 붙여넣을 수 있는 문구입니다.</p>
+            <textarea id="reminder-textarea" rows="8" readonly></textarea>
+            <div class="reminder-actions">
+              <button class="btn btn-primary" id="btn-copy-reminder">📋 카톡용 문구 복사</button>
+              <button class="btn btn-outline hidden" id="btn-send-webhook">🚀 웹훅 자동 발송</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Add Friend -->
+  <div class="modal-backdrop hidden" id="modal-friend">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>친구 생일 등록</h3>
+        <button class="btn-close" data-close="modal-friend">✕</button>
+      </div>
+      <form id="form-friend" class="stack-form">
+        <label>이름 *<input type="text" name="name" required placeholder="예: 김민수" /></label>
+        <div class="row-2">
+          <label>생일 월 *<input type="number" name="birth_month" min="1" max="12" required placeholder="12" /></label>
+          <label>생일 일 *<input type="number" name="birth_day" min="1" max="31" required placeholder="25" /></label>
+        </div>
+        <label>연락처/카톡 ID<input type="text" name="contact" placeholder="예: 카톡 minsu" /></label>
+        <label>선물 취향 메모<input type="text" name="memo" placeholder="예: 향수, 테크 기기" /></label>
+        <button type="submit" class="btn btn-primary">등록하기</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create Pool -->
+  <div class="modal-backdrop hidden" id="modal-pool">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>새 생일 선물방 열기</h3>
+        <button class="btn-close" data-close="modal-pool">✕</button>
+      </div>
+      <form id="form-pool" class="stack-form">
+        <input type="hidden" name="recipient_friend_id" id="pool-form-friend-id" />
+        <label>생일 주인공 이름 *<input type="text" name="recipient_name" id="pool-form-recipient" required placeholder="예: 김민수" /></label>
+        <label>선물 품목 *<input type="text" name="gift_title" required placeholder="예: 에어팟 프로 3" /></label>
+        <div class="row-2">
+          <label>목표 금액 (원) *<input type="number" name="target_amount" min="1000" step="100" required placeholder="300000" /></label>
+          <label>N빵 올림 단위
+            <select name="round_unit">
+              <option value="100" selected>100원 단위</option>
+              <option value="1000">1,000원 단위</option>
+              <option value="10">10원 단위</option>
+            </select>
+          </label>
+        </div>
+        <div class="row-2">
+          <label>모금 마감일 *<input type="date" name="deadline" id="pool-form-deadline" required /></label>
+          <label>총무 이름 *<input type="text" name="organizer_name" value="총무(나)" required /></label>
+        </div>
+        <label>토스 송금 링크 (선택)<input type="url" name="toss_link" placeholder="https://toss.me/내아이디" /></label>
+        <label>카카오페이 송금 링크 (선택)<input type="url" name="kakaopay_link" placeholder="https://qr.kakaopay.com/..." /></label>
+        <label>계좌번호 (선택)<input type="text" name="bank_account" placeholder="카카오뱅크 3333-01-1234567 (홍길동)" /></label>
+        <label>자동 리마인드 웹훅 URL (디스코드/슬랙, 선택)<input type="url" name="webhook_url" placeholder="https://discord.com/api/webhooks/..." /></label>
+        <button type="submit" class="btn btn-primary">선물방 만들기</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
