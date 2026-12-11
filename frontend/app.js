@@ -151,8 +151,8 @@ function renderPoolsList() {
           <div class="pool-meta">마감일 ${escapeHtml(p.deadline)} · 총무 ${escapeHtml(p.organizer_name)}</div>
           <div class="pool-stats">
             <span>목표 <strong>${won(p.target_amount)}</strong></span>
-            <span>참여 <strong>${p.participant_count}명</strong></span>
-            <span>1인당 <strong style="color:var(--primary-dark)">${won(p.per_person_amount)}</strong></span>
+            <span>참여 <strong>${p.target_participants > 0 ? `${p.participant_count}/${p.target_participants}명` : `${p.participant_count}명`}</strong></span>
+            <span>1인당 <strong style="color:var(--primary-dark)">${won(p.per_person_amount)}</strong>${p.is_fixed_split ? " (확정)" : ""}</span>
           </div>
           <div class="pool-actions">
             <button class="btn btn-primary btn-sm" onclick="navigate('/pool/${escapeHtml(p.slug)}')">방 들어가기</button>
@@ -245,16 +245,25 @@ function renderPoolDetail(p) {
   ddayPill.textContent = p.days_left > 0 ? `D-${p.days_left}` : p.days_left === 0 ? "D-DAY" : `마감 ${Math.abs(p.days_left)}일 지남`;
 
   document.getElementById("pool-target").textContent = won(p.target_amount);
-  document.getElementById("pool-count").textContent = `${p.participant_count}명`;
-  document.getElementById("pool-per-person").textContent = won(p.per_person_amount);
+  document.getElementById("pool-count").textContent =
+    p.target_participants > 0 ? `${p.participant_count} / ${p.target_participants}명` : `${p.participant_count}명`;
+  document.getElementById("pool-per-person").textContent =
+    p.is_fixed_split ? `${won(p.per_person_amount)} (확정)` : won(p.per_person_amount);
 
-  // Show what happens if 1 more person joins
-  const nextCount = p.participant_count + 1;
-  const nextPer = Math.ceil(p.target_amount / nextCount / p.round_unit) * p.round_unit;
-  document.getElementById("next-person-hint").textContent =
-    p.participant_count > 0
-      ? `💡 1명 더 참여하면(${nextCount}명) 1인당 부담금이 ${won(nextPer)}으로 줄어듭니다!`
-      : `💡 첫 번째로 참여해 보세요!`;
+  if (p.is_fixed_split) {
+    const remaining = Math.max(0, p.target_participants - p.participant_count);
+    document.getElementById("next-person-hint").textContent =
+      remaining > 0
+        ? `✅ 목표 인원(${p.target_participants}명) 기준 1인당 금액이 확정되어 바로 송금할 수 있습니다! (잔여 ${remaining}자리)`
+        : `🎉 목표 인원 ${p.target_participants}명이 모두 모였습니다!`;
+  } else {
+    const nextCount = p.participant_count + 1;
+    const nextPer = Math.ceil(p.target_amount / nextCount / p.round_unit) * p.round_unit;
+    document.getElementById("next-person-hint").textContent =
+      p.participant_count > 0
+        ? `💡 1명 더 참여하면(${nextCount}명) 1인당 부담금이 ${won(nextPer)}으로 줄어듭니다!`
+        : `💡 첫 번째로 참여해 보세요!`;
+  }
 
   const pct = Math.min(100, Math.round((p.confirmed_total / p.target_amount) * 100));
   document.getElementById("pool-confirmed-total").textContent = won(p.confirmed_total);
@@ -264,8 +273,9 @@ function renderPoolDetail(p) {
   const toggleBtn = document.getElementById("btn-toggle-pool-status");
   toggleBtn.textContent = p.status === "open" ? "모금 마감하기" : "모금 다시 열기";
 
+  const isFull = p.target_participants > 0 && p.participant_count >= p.target_participants;
   const joinCard = document.getElementById("join-card");
-  joinCard.classList.toggle("hidden", p.status !== "open");
+  joinCard.classList.toggle("hidden", p.status !== "open" || isFull);
 
   const unpaidBadge = document.getElementById("unpaid-badge");
   unpaidBadge.textContent = p.unpaid_count > 0 ? `미입금 ${p.unpaid_count}명` : "전원 입금 완료";
@@ -441,6 +451,7 @@ document.addEventListener("DOMContentLoaded", () => {
           recipient_friend_id: friendIdRaw ? Number(friendIdRaw) : null,
           gift_title: fd.get("gift_title"),
           target_amount: Number(fd.get("target_amount")),
+          target_participants: Number(fd.get("target_participants") || 0),
           round_unit: Number(fd.get("round_unit")),
           deadline: fd.get("deadline"),
           organizer_name: fd.get("organizer_name"),
@@ -525,6 +536,7 @@ document.addEventListener("DOMContentLoaded", () => {
         body: JSON.stringify({
           gift_title: document.getElementById("edit-pool-title").value.trim(),
           target_amount: Number(document.getElementById("edit-pool-target").value),
+          target_participants: Number(document.getElementById("edit-pool-target-participants").value || 0),
           deadline: document.getElementById("edit-pool-deadline").value,
           bank_account: document.getElementById("edit-pool-bank").value.trim(),
           webhook_url: document.getElementById("edit-pool-webhook").value.trim(),
@@ -547,6 +559,7 @@ function openEditPoolModal() {
   if (!p) return;
   document.getElementById("edit-pool-title").value = p.gift_title || "";
   document.getElementById("edit-pool-target").value = p.target_amount || 0;
+  document.getElementById("edit-pool-target-participants").value = p.target_participants || 0;
   document.getElementById("edit-pool-deadline").value = p.deadline || "";
   document.getElementById("edit-pool-bank").value = p.bank_account || "";
   document.getElementById("edit-pool-webhook").value = p.webhook_url || "";

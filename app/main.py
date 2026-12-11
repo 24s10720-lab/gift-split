@@ -44,6 +44,7 @@ class PoolCreate(BaseModel):
     recipient_friend_id: int | None = None
     gift_title: str = Field(min_length=1, max_length=80)
     target_amount: int = Field(gt=0)
+    target_participants: int = Field(default=0, ge=0)
     round_unit: int = Field(default=100, ge=1)
     deadline: str = Field(min_length=8, max_length=20)
     organizer_name: str = Field(default="총무", min_length=1, max_length=40)
@@ -57,6 +58,7 @@ class PoolCreate(BaseModel):
 class PoolUpdate(BaseModel):
     gift_title: str | None = None
     target_amount: int | None = Field(default=None, gt=0)
+    target_participants: int | None = Field(default=None, ge=0)
     round_unit: int | None = Field(default=None, ge=1)
     deadline: str | None = None
     toss_link: str | None = None
@@ -113,7 +115,9 @@ def _calc_split(target_amount: int, count: int, round_unit: int) -> int:
 
 def _enrich_pool(pool_row: dict[str, Any], participants: list[dict[str, Any]]) -> dict[str, Any]:
     count = len(participants)
-    per_person = _calc_split(pool_row["target_amount"], count, pool_row["round_unit"])
+    target_p = pool_row.get("target_participants") or 0
+    divisor = target_p if target_p > 0 else count
+    per_person = _calc_split(pool_row["target_amount"], divisor, pool_row["round_unit"])
     confirmed_total = sum(
         p["paid_amount"] if p["paid_amount"] > 0 else per_person
         for p in participants
@@ -133,6 +137,8 @@ def _enrich_pool(pool_row: dict[str, Any], participants: list[dict[str, Any]]) -
 
     return {
         **pool_row,
+        "target_participants": target_p,
+        "is_fixed_split": target_p > 0,
         "participant_count": count,
         "per_person_amount": per_person,
         "confirmed_total": confirmed_total,
@@ -152,10 +158,15 @@ def _build_reminder_text(pool: dict[str, Any], base_url: str = "") -> str:
         if pool["days_left"] > 0
         else ("D-DAY (오늘 마감)" if pool["days_left"] == 0 else f"마감 {abs(pool['days_left'])}일 경과")
     )
+    count_str = (
+        f"{pool['participant_count']}/{pool['target_participants']}명"
+        if pool.get("target_participants", 0) > 0
+        else f"{pool['participant_count']}명"
+    )
     lines = [
         f"🎁 [{pool['recipient_name']} 생일 선물 모금 안내] ({d_str})",
         f"• 선물: {pool['gift_title']} (목표 {pool['target_amount']:,}원)",
-        f"• 현재 참여: {pool['participant_count']}명 → 1인당 {per_amt}",
+        f"• 참여 현황: {count_str} → 1인당 {per_amt}",
     ]
     if unpaid_names:
         mentions = " ".join(f"@{name}" for name in unpaid_names)
@@ -246,9 +257,9 @@ def create_pool(payload: PoolCreate) -> dict[str, Any]:
             """
             INSERT INTO pools (
                 slug, recipient_name, recipient_friend_id, gift_title,
-                target_amount, round_unit, deadline, organizer_name,
+                target_amount, target_participants, round_unit, deadline, organizer_name,
                 toss_link, kakaopay_link, bank_account, webhook_url
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             RETURNING id
             """,
             (
@@ -257,6 +268,7 @@ def create_pool(payload: PoolCreate) -> dict[str, Any]:
                 payload.recipient_friend_id,
                 payload.gift_title.strip(),
                 payload.target_amount,
+                payload.target_participants,
                 payload.round_unit,
                 payload.deadline.strip(),
                 payload.organizer_name.strip(),
@@ -323,6 +335,14 @@ def join_pool(slug: str, payload: JoinPoolRequest, request: Request) -> dict[str
             raise HTTPException(status_code=400, detail="이미 마감된 모금 방입니다.")
         if name == row["recipient_name"]:
             raise HTTPException(status_code=400, detail="생일 당사자는 선물 방에 참여할 수 없습니다.")
+        target_p = row["target_participants"] or 0
+        if target_p > 0:
+            cnt_row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM participants WHERE pool_id = ?", (row["id"],)
+            ).fetchone()
+            cur_cnt = cnt_row["cnt"] if isinstance(cnt_row, dict) else cnt_row[0]
+            if cur_cnt >= target_p:
+                raise HTTPException(status_code=400, detail=f"목표 인원({target_p}명)이 모두 찼습니다.")
         existing = conn.execute(
             "SELECT id FROM participants WHERE pool_id = ? AND name = ?", (row["id"], name)
         ).fetchone()
@@ -347,7 +367,9 @@ def update_participant_payment(
         parts = rows_to_dicts(
             conn.execute("SELECT * FROM participants WHERE pool_id = ?", (pool_row["id"],)).fetchall()
         )
-        per_person = _calc_split(pool_row["target_amount"], len(parts), pool_row["round_unit"])
+        target_p = pool_row["target_participants"] or 0
+        divisor = target_p if target_p > 0 else len(parts)
+        per_person = _calc_split(pool_row["target_amount"], divisor, pool_row["round_unit"])
         paid_amt = (
             payload.paid_amount
             if payload.paid_amount is not None

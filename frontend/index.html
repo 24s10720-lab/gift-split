@@ -174,6 +174,11 @@
         <label>선물 품목 *<input type="text" name="gift_title" required placeholder="예: 에어팟 프로 3" /></label>
         <div class="row-2">
           <label>목표 금액 (원) *<input type="number" name="target_amount" min="1000" step="100" required placeholder="300000" /></label>
+          <label>목표 인원 (명)
+            <input type="number" name="target_participants" min="0" value="5" placeholder="0이면 인원별 자동 N빵" />
+          </label>
+        </div>
+        <div class="row-2">
           <label>N빵 올림 단위
             <select name="round_unit">
               <option value="100" selected>100원 단위</option>
@@ -181,11 +186,9 @@
               <option value="10">10원 단위</option>
             </select>
           </label>
-        </div>
-        <div class="row-2">
           <label>모금 마감일 *<input type="date" name="deadline" id="pool-form-deadline" required /></label>
-          <label>총무 이름 *<input type="text" name="organizer_name" value="총무(나)" required /></label>
         </div>
+        <label>총무 이름 *<input type="text" name="organizer_name" value="총무(나)" required /></label>
         <label>계좌번호 (은행 · 계좌번호 · 예금주)<input type="text" name="bank_account" placeholder="카카오뱅크 3333-01-1234567 (홍길동)" /></label>
         <label>자동 리마인드 웹훅 URL (디스코드/슬랙, 선택)<input type="url" name="webhook_url" placeholder="https://discord.com/api/webhooks/..." /></label>
         <button type="submit" class="btn btn-primary">선물방 만들기</button>
@@ -204,8 +207,9 @@
         <label>선물 품목 *<input type="text" name="gift_title" id="edit-pool-title" required /></label>
         <div class="row-2">
           <label>목표 금액 (원) *<input type="number" name="target_amount" id="edit-pool-target" min="1000" step="100" required /></label>
-          <label>모금 마감일 *<input type="date" name="deadline" id="edit-pool-deadline" required /></label>
+          <label>목표 인원 (명)<input type="number" name="target_participants" id="edit-pool-target-participants" min="0" placeholder="0이면 유동 N빵" /></label>
         </div>
+        <label>모금 마감일 *<input type="date" name="deadline" id="edit-pool-deadline" required /></label>
         <label>계좌번호 (은행 · 계좌번호 · 예금주)<input type="text" name="bank_account" id="edit-pool-bank" placeholder="카카오뱅크 3333-01-1234567 (홍길동)" /></label>
         <label>자동 리마인드 웹훅 URL<input type="url" name="webhook_url" id="edit-pool-webhook" /></label>
         <button type="submit" class="btn btn-primary">저장하기</button>

@@ -85,6 +85,7 @@ def init_db() -> None:
             recipient_friend_id INTEGER REFERENCES friends(id) ON DELETE SET NULL,
             gift_title TEXT NOT NULL,
             target_amount INTEGER NOT NULL CHECK (target_amount > 0),
+            target_participants INTEGER NOT NULL DEFAULT 0,
             round_unit INTEGER NOT NULL DEFAULT 100,
             deadline TEXT NOT NULL,
             organizer_name TEXT NOT NULL,
@@ -116,6 +117,14 @@ def init_db() -> None:
         for stmt in ddl_statements:
             conn.execute(stmt)
 
+        # Safe migration for existing databases (SQLite & PostgreSQL)
+        if pg:
+            conn.execute("ALTER TABLE pools ADD COLUMN IF NOT EXISTS target_participants INTEGER NOT NULL DEFAULT 0")
+        else:
+            cols = [r["name"] for r in conn.execute("PRAGMA table_info(pools)").fetchall()]
+            if "target_participants" not in cols:
+                conn.execute("ALTER TABLE pools ADD COLUMN target_participants INTEGER NOT NULL DEFAULT 0")
+
         row = conn.execute("SELECT COUNT(*) AS cnt FROM friends").fetchone()
         friend_count = row["cnt"] if isinstance(row, dict) else row[0]
 
@@ -134,9 +143,9 @@ def init_db() -> None:
                 """
                 INSERT INTO pools (
                     slug, recipient_name, recipient_friend_id, gift_title,
-                    target_amount, round_unit, deadline, organizer_name,
+                    target_amount, target_participants, round_unit, deadline, organizer_name,
                     toss_link, kakaopay_link, bank_account, status
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """,
                 (
@@ -145,6 +154,7 @@ def init_db() -> None:
                     1,
                     "에어팟 프로 3",
                     329000,
+                    5,
                     100,
                     "2026-12-20",
                     "총무(나)",
