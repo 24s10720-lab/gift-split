@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app.db import get_connection, init_db, rows_to_dicts
+from app.db import get_connection, init_db, is_postgres, rows_to_dicts
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -26,6 +26,11 @@ app = FastAPI(title="선물 N빵 (Gift-Split)", version="1.0.0")
 @app.on_event("startup")
 def on_startup() -> None:
     init_db()
+
+
+@app.get("/api/health")
+def health_check() -> dict[str, str]:
+    return {"status": "ok", "db": "supabase" if is_postgres() else "sqlite"}
 
 
 # ---------- Pydantic Schemas ----------

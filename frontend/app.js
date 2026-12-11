@@ -399,6 +399,21 @@ function openPoolModalForFriend(friend) {
 // ---------- Event Listeners ----------
 
 document.addEventListener("DOMContentLoaded", () => {
+  api("/api/health")
+    .then((h) => {
+      const b = document.getElementById("db-status-badge");
+      if (!b) return;
+      if (h.db === "supabase") {
+        b.textContent = "🟢 영구DB";
+        b.className = "badge ok";
+        b.title = "Supabase 영구 데이터베이스에 연결됨";
+      } else {
+        b.textContent = "⚠️ 임시DB";
+        b.className = "badge urgent";
+        b.title = "Render Environment에 DATABASE_URL이 없어 재배포 시 초기화됩니다";
+      }
+    })
+    .catch(() => {});
   document.getElementById("nav-home").onclick = (e) => {
     e.preventDefault();
     navigate("/");
