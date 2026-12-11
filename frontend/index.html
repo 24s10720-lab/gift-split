@@ -46,6 +46,7 @@
       <div class="pool-nav">
         <button class="btn btn-ghost btn-sm" id="btn-back-dashboard">← 전체 목록으로</button>
         <div class="pool-nav-actions">
+          <button class="btn btn-outline btn-sm" id="btn-edit-pool">⚙️ 방 설정 수정</button>
           <button class="btn btn-outline btn-sm" id="btn-copy-pool-link">🔗 초대 링크 복사</button>
           <button class="btn btn-outline btn-sm" id="btn-toggle-pool-status">모금 마감하기</button>
         </div>
@@ -185,11 +186,44 @@
           <label>모금 마감일 *<input type="date" name="deadline" id="pool-form-deadline" required /></label>
           <label>총무 이름 *<input type="text" name="organizer_name" value="총무(나)" required /></label>
         </div>
-        <label>토스 송금 링크 (선택)<input type="url" name="toss_link" placeholder="https://toss.me/내아이디" /></label>
-        <label>카카오페이 송금 링크 (선택)<input type="url" name="kakaopay_link" placeholder="https://qr.kakaopay.com/..." /></label>
+        <label>토스 송금 링크 (선택)
+          <input type="url" name="toss_link" placeholder="https://toss.me/내아이디" />
+          <small style="color:var(--muted);font-weight:400;">토스 앱 → 전체 → '송금 링크(toss.me)'에서 복사 (금액은 자동 입력됨)</small>
+        </label>
+        <label>카카오페이 송금 링크 (선택)
+          <input type="url" name="kakaopay_link" placeholder="https://qr.kakaopay.com/..." />
+          <small style="color:var(--muted);font-weight:400;">카카오톡 → 더보기 → 송금 → QR코드 '링크 복사'로 확인</small>
+        </label>
         <label>계좌번호 (선택)<input type="text" name="bank_account" placeholder="카카오뱅크 3333-01-1234567 (홍길동)" /></label>
         <label>자동 리마인드 웹훅 URL (디스코드/슬랙, 선택)<input type="url" name="webhook_url" placeholder="https://discord.com/api/webhooks/..." /></label>
         <button type="submit" class="btn btn-primary">선물방 만들기</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Pool -->
+  <div class="modal-backdrop hidden" id="modal-edit-pool">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>선물방 설정 수정</h3>
+        <button class="btn-close" data-close="modal-edit-pool">✕</button>
+      </div>
+      <form id="form-edit-pool" class="stack-form">
+        <label>선물 품목 *<input type="text" name="gift_title" id="edit-pool-title" required /></label>
+        <div class="row-2">
+          <label>목표 금액 (원) *<input type="number" name="target_amount" id="edit-pool-target" min="1000" step="100" required /></label>
+          <label>모금 마감일 *<input type="date" name="deadline" id="edit-pool-deadline" required /></label>
+        </div>
+        <label>토스 송금 링크
+          <input type="url" name="toss_link" id="edit-pool-toss" placeholder="https://toss.me/내아이디" />
+          <small style="color:var(--muted);font-weight:400;">https://toss.me/아이디 형태면 1인당 금액이 자동으로 붙습니다</small>
+        </label>
+        <label>카카오페이 송금 링크
+          <input type="url" name="kakaopay_link" id="edit-pool-kakao" placeholder="https://qr.kakaopay.com/..." />
+        </label>
+        <label>계좌번호<input type="text" name="bank_account" id="edit-pool-bank" placeholder="카카오뱅크 3333-01-1234567 (홍길동)" /></label>
+        <label>자동 리마인드 웹훅 URL<input type="url" name="webhook_url" id="edit-pool-webhook" /></label>
+        <button type="submit" class="btn btn-primary">저장하기</button>
       </form>
     </div>
   </div>
