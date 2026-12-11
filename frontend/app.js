@@ -308,32 +308,13 @@ function renderPoolDetail(p) {
       .join("");
   }
 
-  // Pay buttons
+  // Pay buttons (bank account copy only)
   const payWrap = document.getElementById("pay-buttons");
   const btns = [];
-  if (p.toss_link) {
-    if (p.toss_link.includes("/example")) {
-      btns.push(`<button type="button" class="btn btn-toss" onclick="handleSamplePayLink('토스')">💙 토스로 ${won(p.per_person_amount)} 송금하기 (샘플)</button>`);
-    } else {
-      let tossUrl = p.toss_link.trim().replace(/\/+$/, "");
-      if (/^https?:\/\/toss\.me\/[^/]+$/i.test(tossUrl)) {
-        tossUrl = `${tossUrl}/${p.per_person_amount}`;
-      }
-      btns.push(`<a href="${escapeHtml(tossUrl)}" target="_blank" rel="noopener" class="btn btn-toss">💙 토스로 ${won(p.per_person_amount)} 송금하기</a>`);
-    }
-  }
-  if (p.kakaopay_link) {
-    if (p.kakaopay_link.includes("/example")) {
-      btns.push(`<button type="button" class="btn btn-kakao" onclick="handleSamplePayLink('카카오페이')">💛 카카오페이로 ${won(p.per_person_amount)} 송금하기 (샘플)</button>`);
-    } else {
-      btns.push(`<a href="${escapeHtml(p.kakaopay_link)}" target="_blank" rel="noopener" class="btn btn-kakao">💛 카카오페이로 ${won(p.per_person_amount)} 송금하기</a>`);
-    }
-  }
   if (p.bank_account) {
-    btns.push(`<button class="btn btn-bank" onclick="copyText('${escapeHtml(p.bank_account)}', '계좌번호를 복사했습니다!')">🏦 계좌 복사 (${escapeHtml(p.bank_account)})</button>`);
-  }
-  if (btns.length === 0) {
-    btns.push(`<p class="muted">등록된 송금 링크가 없습니다. [⚙️ 방 설정 수정]에서 등록해 주세요.</p>`);
+    btns.push(`<button type="button" class="btn btn-primary" style="width:100%;" onclick="copyText('${escapeHtml(p.bank_account)}', '계좌번호를 복사했습니다!')">🏦 계좌 복사 (${escapeHtml(p.bank_account)})</button>`);
+  } else {
+    btns.push(`<p class="muted">등록된 계좌번호가 없습니다. [⚙️ 방 설정 수정]에서 등록해 주세요.</p>`);
   }
   payWrap.innerHTML = btns.join("");
 
@@ -463,8 +444,6 @@ document.addEventListener("DOMContentLoaded", () => {
           round_unit: Number(fd.get("round_unit")),
           deadline: fd.get("deadline"),
           organizer_name: fd.get("organizer_name"),
-          toss_link: fd.get("toss_link") || "",
-          kakaopay_link: fd.get("kakaopay_link") || "",
           bank_account: fd.get("bank_account") || "",
           webhook_url: fd.get("webhook_url") || "",
         }),
@@ -547,8 +526,6 @@ document.addEventListener("DOMContentLoaded", () => {
           gift_title: document.getElementById("edit-pool-title").value.trim(),
           target_amount: Number(document.getElementById("edit-pool-target").value),
           deadline: document.getElementById("edit-pool-deadline").value,
-          toss_link: document.getElementById("edit-pool-toss").value.trim(),
-          kakaopay_link: document.getElementById("edit-pool-kakao").value.trim(),
           bank_account: document.getElementById("edit-pool-bank").value.trim(),
           webhook_url: document.getElementById("edit-pool-webhook").value.trim(),
         }),
@@ -571,14 +548,7 @@ function openEditPoolModal() {
   document.getElementById("edit-pool-title").value = p.gift_title || "";
   document.getElementById("edit-pool-target").value = p.target_amount || 0;
   document.getElementById("edit-pool-deadline").value = p.deadline || "";
-  document.getElementById("edit-pool-toss").value = p.toss_link || "";
-  document.getElementById("edit-pool-kakao").value = p.kakaopay_link || "";
   document.getElementById("edit-pool-bank").value = p.bank_account || "";
   document.getElementById("edit-pool-webhook").value = p.webhook_url || "";
   openModal("modal-edit-pool");
-}
-
-function handleSamplePayLink(provider) {
-  showToast(`샘플 ${provider} 링크입니다. [⚙️ 방 설정 수정]에서 실제 링크를 입력해 주세요!`);
-  openEditPoolModal();
 }

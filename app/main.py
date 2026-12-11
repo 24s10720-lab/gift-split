@@ -163,10 +163,6 @@ def _build_reminder_text(pool: dict[str, Any], base_url: str = "") -> str:
     else:
         lines.append("• 현재 모든 참여자가 입금 완료했습니다! 🎉")
 
-    if pool["toss_link"]:
-        lines.append(f"• 토스 송금: {pool['toss_link']}")
-    if pool["kakaopay_link"]:
-        lines.append(f"• 카카오페이: {pool['kakaopay_link']}")
     if pool["bank_account"]:
         lines.append(f"• 계좌: {pool['bank_account']}")
     lines.append(f"• 참여/입금체크 링크: {join_url}")
